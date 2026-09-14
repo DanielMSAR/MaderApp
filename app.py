@@ -78,17 +78,23 @@ def pagina_dashboard():
 
         # Tarjetas de métricas
         with ui.row().classes('w-full gap-4 flex-wrap'):
-            with ui.card().classes('flex-1 min-w-[200px] p-4 bg-white border-l-4 border-primary shadow-sm'):
-                ui.label('Troncos en Patio').classes('text-xs font-bold text-slate-400 uppercase')
-                ui.label('142').classes('text-3xl font-bold text-slate-700 mt-1')
+            with ui.card().classes('p-4 rounded-xl shadow border-l-4 border-green-500'):
+                ui.label('INGRESOS COBRADOS').classes('text-xs font-semibold text-gray-500 uppercase tracking-wider')
+                ui.label('$ 10.000.000').classes('text-3xl font-bold text-gray-800 my-1')
+    
+                # Línea con letra más pequeña para la comparativa del mes anterior
+                with ui.row().classes('items-center gap-1'):
+                    ui.label('Mes anterior').classes('text-xs text-gray-400')
+                    ui.label('+25%').classes('text-xs font-bold text-green-600')
+                    ui.label('+$2.000.000').classes('text-xs text-gray-500')
             
-            with ui.card().classes('flex-1 min-w-[200px] p-4 bg-white border-l-4 border-sky-400 shadow-sm'):
-                ui.label('Producción del Día (P.A.)').classes('text-xs font-bold text-slate-400 uppercase')
-                ui.label('3,450').classes('text-3xl font-bold text-slate-700 mt-1')
+            with ui.card().classes('flex-1 min-w-[200px] p-4 bg-white border-l-4 border-red-400 shadow-sm'):
+                ui.label('EGRESOS PAGADOS').classes('text-xs font-bold text-slate-400 uppercase')
+                ui.label('$5.000.000').classes('text-3xl font-bold text-slate-700 mt-1')
 
             with ui.card().classes('flex-1 min-w-[200px] p-4 bg-white border-l-4 border-secondary shadow-sm'):
-                ui.label('Pedidos Pendientes').classes('text-xs font-bold text-slate-400 uppercase')
-                ui.label('8').classes('text-3xl font-bold text-slate-700 mt-1')
+                ui.label('FLUJO NETO DEL MES').classes('text-xs font-bold text-slate-400 uppercase')
+                ui.label('$ 5.000.000').classes('text-3xl font-bold text-slate-700 mt-1')
 
             with ui.card().classes('flex-1 min-w-[200px] p-4 bg-white border-l-4 border-slate-400 shadow-sm'):
                 ui.label('Stock de Tablas').classes('text-xs font-bold text-slate-400 uppercase')
