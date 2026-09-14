@@ -1,12 +1,14 @@
 # db.py
 import pymysql
 import bcrypt
+import os
 
 DB_CONFIG = {
-    'host': 'localhost',
-    'user': 'root',
-    'password': 'yawn348',
-    'database': 'aserradero',
+    'host': os.environ.get('MYSQLHOST', 'mysql.railway.internal'),
+    'user': os.environ.get('MYSQLUSER', 'root'),
+    'password': os.environ.get('MYSQLPASSWORD', 'slMKEWLEYIvgMocXkpraamCOGMjMttNx'),
+    'database': os.environ.get('MYSQLDATABASE', 'railway'),
+    'port': int(os.environ.get('MYSQLPORT', 3306)),
     'charset': 'utf8mb4',
     'cursorclass': pymysql.cursors.DictCursor
 }
