@@ -1,6 +1,7 @@
 # app.py
 from nicegui import ui, app
 from db import verificar_usuario
+import clientes_view
 
 # Configuración de archivos estáticos (esto sí puede ir a nivel global)
 app.add_static_files('/assets', 'assets')
@@ -65,12 +66,23 @@ def pagina_dashboard():
     # Header corporativo posicionado correctamente como elemento de nivel superior
     with ui.header().classes('bg-primary text-white items-center justify-between px-6 py-3 shadow-md'):
         with ui.row().classes('items-center gap-3'):
+            ui.button(icon='menu', on_click=lambda: drawer.toggle()).props('flat dense color=white').classes('text-white')
             ui.image('/assets/logo.png').classes('w-8 h-8 object-contain bg-white rounded p-0.5')
             ui.label('DG Soluciones | MaderApp').classes('text-lg font-bold tracking-wide')
         
         with ui.row().classes('items-center gap-4'):
             ui.label(f"Usuario: {usuario_actual} (Nivel {nivel_actual})").classes('text-sm font-medium')
             ui.button('Cerrar Sesión', on_click=cerrar_sesion).props('flat dense').classes('text-white hover:bg-sky-600')
+
+    # Menú Lateral (Sidebar)
+    with ui.left_drawer(value=True).classes('bg-white border-r border-slate-200 shadow-sm') as drawer:
+        ui.label('MENU').classes('text-xs font-bold text-slate-400 px-4 pt-4 pb-2 tracking-wider')
+        
+        with ui.expansion('ABM', icon='folder').classes('w-full text-slate-700 font-medium').props('default-opened'):
+            ui.button('Clientes', on_click=lambda: ui.navigate.to('/clientes')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
+            ui.button('Proveedores', on_click=lambda: ui.notify('Ir a Proveedores')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
+            ui.button('Productos', on_click=lambda: ui.notify('Ir a Productos')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
+            ui.button('Materia Prima', on_click=lambda: ui.notify('Ir a Materia Prima')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
 
     # Contenedor Principal del Dashboard
     with ui.column().classes('w-full p-6 bg-slate-100 min-h-screen gap-6'):
@@ -91,14 +103,31 @@ def pagina_dashboard():
             with ui.card().classes('flex-1 min-w-[200px] p-4 bg-white border-l-4 border-red-400 shadow-sm'):
                 ui.label('EGRESOS PAGADOS').classes('text-xs font-bold text-slate-400 uppercase')
                 ui.label('$5.000.000').classes('text-3xl font-bold text-slate-700 mt-1')
+                
+                # Texto pequeño para egresos (ej: aumentó un 10%)
+                with ui.row().classes('items-center gap-1 mt-2'):
+                    ui.label('Mes anterior').classes('text-xs text-gray-400')
+                    ui.label('+10%').classes('text-xs font-bold text-red-500')
+                    ui.label('+$500.000').classes('text-xs text-gray-500')
 
             with ui.card().classes('flex-1 min-w-[200px] p-4 bg-white border-l-4 border-secondary shadow-sm'):
                 ui.label('FLUJO NETO DEL MES').classes('text-xs font-bold text-slate-400 uppercase')
                 ui.label('$ 5.000.000').classes('text-3xl font-bold text-slate-700 mt-1')
+                
+                # Texto pequeño para flujo neto
+                with ui.row().classes('items-center gap-1 mt-2'):
+                    ui.label('Mes anterior').classes('text-xs text-gray-400')
+                    ui.label('+25%').classes('text-xs font-bold text-green-600')
+                    ui.label('+$1.000.000').classes('text-xs text-gray-500')
 
             with ui.card().classes('flex-1 min-w-[200px] p-4 bg-white border-l-4 border-slate-400 shadow-sm'):
-                ui.label('Stock de Tablas').classes('text-xs font-bold text-slate-400 uppercase')
-                ui.label('12,890').classes('text-3xl font-bold text-slate-700 mt-1')
+                ui.label('SALDO ACTUAL EN CAJA + BANCOS').classes('text-xs font-bold text-slate-400 uppercase')
+                ui.label('$ 12,890').classes('text-3xl font-bold text-slate-700 mt-1')
+                # Texto pequeño para flujo neto
+                with ui.row().classes('items-center gap-1 mt-2'):
+                    ui.label('Mes anterior').classes('text-xs text-gray-400')
+                    ui.label('+25%').classes('text-xs font-bold text-green-600')
+                    ui.label('+$1.000.000').classes('text-xs text-gray-500')
 
         # Accesos Rápidos
         with ui.card().classes('w-full p-6 bg-white shadow-sm rounded-xl'):
