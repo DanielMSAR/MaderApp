@@ -1,14 +1,18 @@
 from nicegui import ui, app
 from db import conectar_db
 
-# Helper to fetch all clients
-def obtener_clientes():
+# Helper to fetch all clients scoped by company
+def obtener_clientes(idempresa):
     conexion = conectar_db()
     if not conexion:
         return []
     try:
         with conexion.cursor() as cursor:
-            cursor.execute("SELECT idcliente, razonsocial, cuit, direccion, idlocalidad, telefono, email FROM clientes")
+            cursor.execute(
+                "SELECT idcliente, razonsocial, cuit, direccion, idlocalidad, telefono, email "
+                "FROM clientes WHERE idempresa = %s",
+                (idempresa,),
+            )
             return cursor.fetchall()
     except Exception as e:
         print(f"Error al obtener clientes: {e}")
@@ -17,14 +21,17 @@ def obtener_clientes():
         if conexion:
             conexion.close()
 
-def insertar_cliente(razonsocial, cuit, direccion, idlocalidad, telefono, email):
+def insertar_cliente(idempresa, razonsocial, cuit, direccion, idlocalidad, telefono, email):
     conexion = conectar_db()
     if not conexion:
         return False
     try:
         with conexion.cursor() as cursor:
-            sql = "INSERT INTO clientes (razonsocial, cuit, direccion, idlocalidad, telefono, email) VALUES (%s, %s, %s, %s, %s, %s)"
-            cursor.execute(sql, (razonsocial, cuit, direccion, idlocalidad, telefono, email))
+            sql = (
+                "INSERT INTO clientes (idempresa, razonsocial, cuit, direccion, idlocalidad, telefono, email) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)"
+            )
+            cursor.execute(sql, (idempresa, razonsocial, cuit, direccion, idlocalidad, telefono, email))
         conexion.commit()
         return True
     except Exception as e:
@@ -34,14 +41,18 @@ def insertar_cliente(razonsocial, cuit, direccion, idlocalidad, telefono, email)
         if conexion:
             conexion.close()
 
-def actualizar_cliente(idcliente, razonsocial, cuit, direccion, idlocalidad, telefono, email):
+def actualizar_cliente(idempresa, idcliente, razonsocial, cuit, direccion, idlocalidad, telefono, email):
     conexion = conectar_db()
     if not conexion:
         return False
     try:
         with conexion.cursor() as cursor:
-            sql = "UPDATE clientes SET razonsocial=%s, cuit=%s, direccion=%s, idlocalidad=%s, telefono=%s, email=%s WHERE idcliente=%s"
-            cursor.execute(sql, (razonsocial, cuit, direccion, idlocalidad, telefono, email, idcliente))
+            sql = (
+                "UPDATE clientes "
+                "SET razonsocial=%s, cuit=%s, direccion=%s, idlocalidad=%s, telefono=%s, email=%s "
+                "WHERE idcliente=%s AND idempresa=%s"
+            )
+            cursor.execute(sql, (razonsocial, cuit, direccion, idlocalidad, telefono, email, idcliente, idempresa))
         conexion.commit()
         return True
     except Exception as e:
@@ -51,13 +62,13 @@ def actualizar_cliente(idcliente, razonsocial, cuit, direccion, idlocalidad, tel
         if conexion:
             conexion.close()
 
-def eliminar_cliente(idcliente):
+def eliminar_cliente(idempresa, idcliente):
     conexion = conectar_db()
     if not conexion:
         return False
     try:
         with conexion.cursor() as cursor:
-            cursor.execute("DELETE FROM clientes WHERE idcliente=%s", (idcliente,))
+            cursor.execute("DELETE FROM clientes WHERE idcliente=%s AND idempresa=%s", (idcliente, idempresa))
         conexion.commit()
         return True
     except Exception as e:
@@ -69,12 +80,14 @@ def eliminar_cliente(idcliente):
 
 @ui.page('/clientes')
 def pagina_clientes():
-    if not app.storage.user.get('autenticado', False):
+    if not app.storage.user.get('autenticado', False) or not app.storage.user.get('idempresa'):
         ui.navigate.to('/login')
         return
 
     usuario_actual = app.storage.user.get('usuario', 'Invitado')
     nivel_actual = app.storage.user.get('nivel', 0)
+    idempresa_actual = app.storage.user['idempresa']
+    empresa_actual = app.storage.user.get('empresa_nombre', 'Sin empresa')
     
     def cerrar_sesion():
         app.storage.user.clear()
@@ -85,7 +98,7 @@ def pagina_clientes():
         with ui.row().classes('items-center gap-3'):
             ui.button(icon='arrow_back', on_click=lambda: ui.navigate.to('/')).props('flat dense color=white').classes('text-white mr-2')
             ui.image('/assets/logo.png').classes('w-8 h-8 object-contain bg-white rounded p-0.5')
-            ui.label('DG Soluciones | Clientes').classes('text-lg font-bold tracking-wide')
+            ui.label(f"Clientes | {empresa_actual}").classes('text-lg font-bold tracking-wide')
         
         with ui.row().classes('items-center gap-4'):
             ui.label(f"Usuario: {usuario_actual} (Nivel {nivel_actual})").classes('text-sm font-medium')
@@ -117,7 +130,7 @@ def pagina_clientes():
         ''')
 
         def cargar_datos():
-            clientes = obtener_clientes()
+            clientes = obtener_clientes(idempresa_actual)
             table.rows = clientes
             table.update()
 
@@ -143,7 +156,7 @@ def pagina_clientes():
                     def guardar():
                         if id_input.value:
                             # Update
-                            if actualizar_cliente(id_input.value, razonsocial_input.value, cuit_input.value, direccion_input.value, idlocalidad_input.value, telefono_input.value, email_input.value):
+                            if actualizar_cliente(idempresa_actual, id_input.value, razonsocial_input.value, cuit_input.value, direccion_input.value, idlocalidad_input.value, telefono_input.value, email_input.value):
                                 ui.notify('Cliente actualizado correctamente', type='positive')
                                 modal_cliente.close()
                                 cargar_datos()
@@ -151,7 +164,7 @@ def pagina_clientes():
                                 ui.notify('Error al actualizar', type='negative')
                         else:
                             # Insert
-                            if insertar_cliente(razonsocial_input.value, cuit_input.value, direccion_input.value, idlocalidad_input.value, telefono_input.value, email_input.value):
+                            if insertar_cliente(idempresa_actual, razonsocial_input.value, cuit_input.value, direccion_input.value, idlocalidad_input.value, telefono_input.value, email_input.value):
                                 ui.notify('Cliente creado correctamente', type='positive')
                                 modal_cliente.close()
                                 cargar_datos()
@@ -189,7 +202,7 @@ def pagina_clientes():
                     with ui.row().classes('w-full justify-end mt-4 gap-2'):
                         ui.button('Cancelar', on_click=modal_eliminar.close).props('flat')
                         def proceder():
-                            if eliminar_cliente(cliente['idcliente']):
+                            if eliminar_cliente(idempresa_actual, cliente['idcliente']):
                                 ui.notify('Cliente eliminado exitosamente', type='positive')
                                 cargar_datos()
                             else:

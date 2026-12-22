@@ -1,6 +1,6 @@
 # app.py
 from nicegui import ui, app
-from db import verificar_usuario
+from db import autenticar_usuario
 import clientes_view
 
 # Configuración de archivos estáticos (esto sí puede ir a nivel global)
@@ -21,38 +21,82 @@ def configurar_estilos():
 def pagina_login():
     configurar_estilos()
     
-    if app.storage.user.get('autenticado', False):
+    if app.storage.user.get('autenticado', False) and app.storage.user.get('idempresa'):
         ui.navigate.to('/')
         return
+
+    estado_login = {'cuentas': []}
+
+    def completar_login(cuenta):
+        app.storage.user['autenticado'] = True
+        app.storage.user['id_usuario'] = cuenta['id']
+        app.storage.user['usuario'] = cuenta['usuario']
+        app.storage.user['nivel'] = cuenta['nivel']
+        app.storage.user['idempresa'] = cuenta['idempresa']
+        app.storage.user['empresa_nombre'] = cuenta['empresa_nombre']
+
+        ui.notify(f"¡Bienvenido, {cuenta['usuario']} ({cuenta['empresa_nombre']})!", type='positive')
+        ui.navigate.to('/')
 
     with ui.column().classes('w-full h-screen items-center justify-center bg-slate-50'):
         with ui.card().classes('w-96 p-8 shadow-lg rounded-xl bg-white border border-slate-100'):
             ui.label('DG Soluciones').classes('text-xl font-bold text-slate-800 text-center w-full mb-1')
             ui.label('MaderApp - Aserraderos').classes('text-sm text-slate-500 mb-6 text-center w-full')
-            
-            usuario_input = ui.input('Usuario').classes('w-full mb-4').props('outlined dense')
-            password_input = ui.input('Contraseña', password=True, password_toggle_button=True).classes('w-full mb-6').props('outlined dense')
-            
-            def intentar_login():
-                user_db = verificar_usuario(usuario_input.value, password_input.value)
-                
-                if user_db:
-                    app.storage.user['autenticado'] = True
-                    app.storage.user['usuario'] = user_db['usuario']
-                    app.storage.user['nivel'] = user_db['nivel']
-                    
-                    ui.notify(f"¡Bienvenido, {user_db['usuario']}!", type='positive')
-                    ui.navigate.to('/')
-                else:
-                    ui.notify('Credenciales inválidas o usuario inactivo', type='negative')
 
-            ui.button('INGRESAR', on_click=intentar_login).classes('w-full bg-primary text-white font-semibold py-2 shadow-md')
+            with ui.column().classes('w-full gap-0') as paso_credenciales:
+                usuario_input = ui.input('Usuario').classes('w-full mb-4').props('outlined dense')
+                password_input = ui.input('Contraseña', password=True, password_toggle_button=True).classes('w-full mb-6').props('outlined dense')
+
+                def intentar_login():
+                    cuentas = autenticar_usuario(usuario_input.value, password_input.value)
+
+                    if not cuentas:
+                        ui.notify('Credenciales inválidas o usuario/empresa inactivos', type='negative')
+                        return
+
+                    if len(cuentas) == 1:
+                        completar_login(cuentas[0])
+                        return
+
+                    # El usuario tiene acceso a más de una empresa: mostramos el selector
+                    estado_login['cuentas'] = cuentas
+                    opciones = {c['idempresa']: c['empresa_nombre'] for c in cuentas}
+                    empresa_select.set_options(opciones, value=cuentas[0]['idempresa'])
+                    paso_credenciales.set_visibility(False)
+                    paso_empresa.set_visibility(True)
+
+                usuario_input.on('keydown.enter', intentar_login)
+                password_input.on('keydown.enter', intentar_login)
+                ui.button('INGRESAR', on_click=intentar_login).classes('w-full bg-primary text-white font-semibold py-2 shadow-md')
+
+            with ui.column().classes('w-full gap-0') as paso_empresa:
+                ui.label('Seleccione la empresa con la que desea operar:').classes('text-sm text-slate-600 mb-3')
+                empresa_select = ui.select(options={}, label='Empresa').classes('w-full mb-6').props('outlined dense')
+
+                def confirmar_empresa():
+                    idempresa_elegida = empresa_select.value
+                    for cuenta in estado_login['cuentas']:
+                        if cuenta['idempresa'] == idempresa_elegida:
+                            completar_login(cuenta)
+                            return
+                    ui.notify('Seleccione una empresa válida', type='negative')
+
+                def volver_a_credenciales():
+                    estado_login['cuentas'] = []
+                    password_input.value = ''
+                    paso_empresa.set_visibility(False)
+                    paso_credenciales.set_visibility(True)
+
+                ui.button('CONTINUAR', on_click=confirmar_empresa).classes('w-full bg-primary text-white font-semibold py-2 shadow-md mb-2')
+                ui.button('Volver', on_click=volver_a_credenciales).props('flat').classes('w-full text-slate-500')
+
+            paso_empresa.set_visibility(False)
 
 @ui.page('/')
 def pagina_dashboard():
     configurar_estilos()
     
-    if not app.storage.user.get('autenticado', False):
+    if not app.storage.user.get('autenticado', False) or not app.storage.user.get('idempresa'):
         ui.navigate.to('/login')
         return
 
@@ -62,13 +106,14 @@ def pagina_dashboard():
 
     usuario_actual = app.storage.user.get('usuario', 'Invitado')
     nivel_actual = app.storage.user.get('nivel', 0)
+    empresa_actual = app.storage.user.get('empresa_nombre', 'Sin empresa')
 
     # Header corporativo posicionado correctamente como elemento de nivel superior
     with ui.header().classes('bg-primary text-white items-center justify-between px-6 py-3 shadow-md'):
         with ui.row().classes('items-center gap-3'):
             ui.button(icon='menu', on_click=lambda: drawer.toggle()).props('flat dense color=white').classes('text-white')
             ui.image('/assets/logo.png').classes('w-8 h-8 object-contain bg-white rounded p-0.5')
-            ui.label('DG Soluciones | MaderApp').classes('text-lg font-bold tracking-wide')
+            ui.label(f"MaderApp | {empresa_actual}").classes('text-lg font-bold tracking-wide')
         
         with ui.row().classes('items-center gap-4'):
             ui.label(f"Usuario: {usuario_actual} (Nivel {nivel_actual})").classes('text-sm font-medium')

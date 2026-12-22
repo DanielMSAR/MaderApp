@@ -1,12 +1,34 @@
 # crear_usuario.py
 import getpass
 import bcrypt
-from db import conectar_db
+from db import conectar_db, obtener_empresas
 
 def registrar_usuario_interactivo():
     print("--- Registro de Nuevo Usuario (MaderApp) ---")
+
+    empresas = obtener_empresas(solo_activas=False)
+    if not empresas:
+        print("Error: No se encontraron empresas registradas o no se pudo conectar a la base de datos.")
+        return
+
+    print("\nEmpresas disponibles:")
+    empresas_por_id = {}
+    for emp in empresas:
+        estado = "Activa" if emp.get('activo', 1) == 1 else "Inactiva"
+        cuit = emp.get('cuit') or '-'
+        print(f"  [{emp['id']}] {emp['empresa']} (CUIT: {cuit}) - {estado}")
+        empresas_por_id[emp['id']] = emp['empresa']
+
+    try:
+        idempresa = int(input("\nIngrese el ID de la empresa: ").strip())
+        if idempresa not in empresas_por_id:
+            print("Error: El ID de empresa ingresado no existe.")
+            return
+    except ValueError:
+        print("Error: Debe ingresar un número entero válido para el ID de empresa.")
+        return
+
     usuario = input("Ingrese el nombre de usuario: ").strip()
-    
     if not usuario:
         print("El nombre de usuario no puede estar vacío.")
         return
@@ -18,10 +40,13 @@ def registrar_usuario_interactivo():
     
     try:
         with conexion.cursor() as cursor:
-            # Verificamos si el usuario ya existe en la base de datos
-            cursor.execute("SELECT usuario FROM users WHERE usuario = %s", (usuario,))
+            # Verificamos si el usuario ya existe en la empresa seleccionada
+            cursor.execute(
+                "SELECT id FROM users WHERE usuario = %s AND idempresa = %s",
+                (usuario, idempresa),
+            )
             if cursor.fetchone() is not None:
-                print(f"Error: El usuario '{usuario}' ya se encuentra registrado.")
+                print(f"Error: El usuario '{usuario}' ya está registrado en '{empresas_por_id[idempresa]}'.")
                 return
 
         # Solicitamos la contraseña de manera oculta
@@ -61,12 +86,18 @@ def registrar_usuario_interactivo():
         password_encriptada = bcrypt.hashpw(password_plana.encode('utf-8'), sal)
         
         with conexion.cursor() as cursor:
-            query = "INSERT INTO users (usuario, password, nivel, activo) VALUES (%s, %s, %s, %s)"
-            params = (usuario, password_encriptada.decode('utf-8'), nivel, activo)
+            query = (
+                "INSERT INTO users (usuario, password, nivel, activo, idempresa) "
+                "VALUES (%s, %s, %s, %s, %s)"
+            )
+            params = (usuario, password_encriptada.decode('utf-8'), nivel, activo, idempresa)
             
             cursor.execute(query, params)
             conexion.commit()
-            print(f"¡Usuario '{usuario}' (Nivel: {nivel}, Activo: {activo}) creado con éxito!")
+            print(
+                f"¡Usuario '{usuario}' creado con éxito para '{empresas_por_id[idempresa]}' "
+                f"(ID Empresa: {idempresa}, Nivel: {nivel}, Activo: {activo})!"
+            )
             
     except Exception as e:
         print(f"Error al registrar el usuario: {e}")
