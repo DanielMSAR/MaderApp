@@ -3,6 +3,8 @@ from nicegui import ui, app
 from db import autenticar_usuario
 import clientes_view
 import proveedores_view
+import materia_prima_view
+import productos_view
 
 # Configuración de archivos estáticos (esto sí puede ir a nivel global)
 app.add_static_files('/assets', 'assets')
@@ -127,8 +129,12 @@ def pagina_dashboard():
         with ui.expansion('ABM', icon='folder').classes('w-full text-slate-700 font-medium').props('default-opened'):
             ui.button('Clientes', on_click=lambda: ui.navigate.to('/clientes')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
             ui.button('Proveedores', on_click=lambda: ui.navigate.to('/proveedores')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
-            ui.button('Productos', on_click=lambda: ui.notify('Ir a Productos')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
-            ui.button('Materia Prima', on_click=lambda: ui.notify('Ir a Materia Prima')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
+            ui.button('Productos', on_click=lambda: ui.navigate.to('/productos')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
+            ui.button('Materia Prima', on_click=lambda: ui.navigate.to('/materia-prima')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
+
+        with ui.expansion('MOVIMIENTOS', icon='swap_horiz').classes('w-full text-slate-700 font-medium'):
+            ui.button('Ingreso Materia prima', on_click=lambda: ui.notify('Ir a Ingreso Materia prima')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
+            ui.button('Ingreso productos', on_click=lambda: ui.notify('Ir a Ingreso productos')).props('flat align=left').classes('w-full text-slate-600 hover:bg-slate-50 pl-14')
 
     # Contenedor Principal del Dashboard
     with ui.column().classes('w-full p-6 bg-slate-100 min-h-screen gap-6'):
